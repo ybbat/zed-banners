@@ -104,11 +104,12 @@ impl Banners {
         )?;
         let (os, arch) = zed::current_platform();
         let target = match (os, arch) {
-            (Os::Linux, Architecture::X8664) => "x86_64-unknown-linux-gnu",
-            (Os::Linux, Architecture::Aarch64) => "aarch64-unknown-linux-gnu",
+            (Os::Linux, Architecture::X8664) => "x86_64-unknown-linux-musl",
+            (Os::Linux, Architecture::Aarch64) => "aarch64-unknown-linux-musl",
             (Os::Mac, Architecture::X8664) => "x86_64-apple-darwin",
             (Os::Mac, Architecture::Aarch64) => "aarch64-apple-darwin",
             (Os::Windows, Architecture::X8664) => "x86_64-pc-windows-msvc",
+            (Os::Windows, Architecture::Aarch64) => "aarcg64-pc-windows-msvc",
             _ => return Err(format!("{BINARY}: no release for {os:?} {arch:?}")),
         };
         let asset_name = format!("{BINARY}-{target}.gz");

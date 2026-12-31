@@ -4,7 +4,7 @@ version = "0.0.1"
 schema_version = 1
 authors = ["Ybbat"]
 description = "Pads banners to width"
-repository = "https://github.com/ybbat/TODO"
+repository = "https://github.com/ybbat/zed-banners"
 
 [language_servers.banners-ls]
 name = "Banners Language Server"

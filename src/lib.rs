@@ -6,7 +6,19 @@ use zed_extension_api::{
 
 struct Banners;
 
-const LANGUAGES: &[(&str, &str)] = &[("C++", "cpp"), ("CMake", "cmake")];
+const LANGUAGES: &[(&str, &str)] = &[
+    ("C", "c"),
+    ("C++", "cpp"),
+    ("CMake", "cmake"),
+    ("Rust", "rust"),
+    ("Python", "python"),
+    ("Shell Script", "shellscript"),
+    ("TOML", "toml"),
+    ("JavaScript", "javascript"),
+    ("TypeScript", "typescript"),
+    ("TSX", "typescriptreact"),
+    ("Go", "go"),
+];
 
 impl zed::Extension for Banners {
     fn new() -> Self

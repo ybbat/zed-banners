@@ -1,10 +1,17 @@
+use std::fs;
+
 use zed_extension_api::{
-    self as zed, LanguageServerId, Result,
+    self as zed, Architecture, GithubReleaseOptions, LanguageServerId, Os, Result,
     serde_json::{self, json},
     settings::{LanguageSettings, LspSettings},
 };
 
-struct Banners;
+struct Banners {
+    cached_binary: Option<String>,
+}
+
+const REPO: &str = "ybbat/zed-banners";
+const BINARY: &str = "banners-ls";
 
 const LANGUAGES: &[(&str, &str)] = &[
     ("C", "c"),
@@ -25,7 +32,9 @@ impl zed::Extension for Banners {
     where
         Self: Sized,
     {
-        Banners
+        Banners {
+            cached_binary: None,
+        }
     }
 
     fn language_server_command(
@@ -33,10 +42,7 @@ impl zed::Extension for Banners {
         _: &LanguageServerId,
         worktree: &zed_extension_api::Worktree,
     ) -> Result<zed_extension_api::Command> {
-        // TODO: after git repo need to use zed instead of checking ourselves
-        let path = worktree
-            .which("banners-ls")
-            .ok_or("banners-ls not found on path")?;
+        let path = self.binary_path(worktree)?;
 
         Ok(zed::Command {
             command: path,
@@ -78,4 +84,55 @@ fn settings(id: &LanguageServerId, worktree: &zed::Worktree) -> serde_json::Valu
         })
         .collect();
     json!({ "width": user.get("width"), "padding_chars": user.get("padding_chars"), "tab_sizes": tab_sizes })
+}
+
+impl Banners {
+    fn binary_path(&mut self, worktree: &zed::Worktree) -> Result<String> {
+        if let Some(path) = worktree.which(BINARY) {
+            return Ok(path);
+        }
+        if let Some(path) = &self.cached_binary {
+            return Ok(path.clone());
+        }
+
+        let release = zed::latest_github_release(
+            REPO,
+            GithubReleaseOptions {
+                require_assets: true,
+                pre_release: false,
+            },
+        )?;
+        let (os, arch) = zed::current_platform();
+        let target = match (os, arch) {
+            (Os::Linux, Architecture::X8664) => "x86_64-unknown-linux-gnu",
+            (Os::Linux, Architecture::Aarch64) => "aarch64-unknown-linux-gnu",
+            (Os::Mac, Architecture::X8664) => "x86_64-apple-darwin",
+            (Os::Mac, Architecture::Aarch64) => "aarch64-apple-darwin",
+            (Os::Windows, Architecture::X8664) => "x86_64-pc-windows-msvc",
+            _ => return Err(format!("{BINARY}: no release for {os:?} {arch:?}")),
+        };
+        let asset_name = format!("{BINARY}-{target}.gz");
+        let asset = release
+            .assets
+            .iter()
+            .find(|a| a.name == asset_name)
+            .ok_or(format!("no release asset {asset_name}"))?;
+
+        let path = format!(
+            "{BINARY}-{}{}",
+            release.version,
+            if os == Os::Windows { ".exe" } else { "" }
+        );
+        if fs::metadata(&path).is_err() {
+            zed::download_file(
+                &asset.download_url,
+                &path,
+                zed_extension_api::DownloadedFileType::Gzip,
+            )?;
+            zed::make_file_executable(&path)?;
+        }
+
+        self.cached_binary = Some(path.clone());
+        Ok(path)
+    }
 }

@@ -148,3 +148,68 @@ fn row_length(s: &str, tab_width: usize) -> usize {
         }
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    const M: &[&str] = &["//", "///"]; // markers
+    const F: &[char] = &['-', '=']; // fill chars
+    fn p(s: &str, w: usize) -> Option<String> {
+        pad_line(s, w, 4, F, M)
+    }
+
+    #[test]
+    fn titled() {
+        assert_eq!(
+            p("// -- title --", 30).unwrap(),
+            "// -- title ------------------"
+        );
+    }
+
+    #[test]
+    fn blank() {
+        assert_eq!(p("// --", 30).unwrap(), "// ---------------------------");
+    }
+
+    #[test]
+    fn alts() {
+        assert_eq!(p("/// ==", 30).unwrap(), "/// ==========================");
+    }
+
+    #[test]
+    fn space_indents() {
+        assert_eq!(
+            p("    // -- title --", 30).unwrap(),
+            "    // -- title --------------"
+        );
+    }
+
+    #[test]
+    fn tab_indents() {
+        assert_eq!(
+            p("\t// -- title --", 30).unwrap(),
+            "\t// -- title --------------"
+        );
+    }
+
+    #[test]
+    fn no_space() {
+        assert_eq!(
+            p("//-- title --", 30).unwrap(),
+            "//-- title -------------------"
+        );
+    }
+
+    #[test]
+    fn too_long() {
+        assert_eq!(p("// -- a title which is a bit too long", 10), None);
+    }
+
+    #[test]
+    fn not_banner() {
+        assert_eq!(p("// comment", 30), None);
+        assert_eq!(p("int x = y;", 30), None);
+        assert_eq!(p("// int x = y", 30), None);
+        assert_eq!(p("// a == b", 30), None);
+    }
+}

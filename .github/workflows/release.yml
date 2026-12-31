@@ -32,7 +32,7 @@ jobs:
         shell: bash
         working-directory: banners-ls
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rustup target add ${{ matrix.target }}
       - run: cargo build --release --locked --target ${{ matrix.target }}
       - name: package

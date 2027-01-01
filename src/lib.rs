@@ -83,7 +83,7 @@ fn settings(id: &LanguageServerId, worktree: &zed::Worktree) -> serde_json::Valu
             Some((lsp_id.to_string(), s.tab_size.get().into()))
         })
         .collect();
-    json!({ "width": user.get("width"), "padding_chars": user.get("padding_chars"), "tab_sizes": tab_sizes })
+    json!({ "width": user.get("width"), "fill_chars": user.get("fill_chars"), "tab_sizes": tab_sizes })
 }
 
 impl Banners {
